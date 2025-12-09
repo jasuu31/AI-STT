@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<title>AI STT</title>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+/* ==================== Body & Background ==================== */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Poppins', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background: linear-gradient(270deg, #e8d9ff, #d5c0ff, #c1f0f6);
+    background-size: 600% 600%;
+    animation: gradientBG 15s ease infinite;
+}
+
+@keyframes gradientBG {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* ==================== Chat Container ==================== */
+.chat-container {
+    width: 420px;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 20px;
+    box-shadow: 0px 0px 30px rgba(183, 144, 255, 0.6);
+    padding: 20px;
+    animation: fadeIn 0.8s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+/* ==================== Header ==================== */
+.header {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.header img {
+    width: 120px;
+    filter: drop-shadow(0px 3px 10px rgba(0,0,0,0.3));
+}
+
+/* ==================== Messages ==================== */
+.messages {
+    height: 350px;
+    overflow-y: auto;
+    padding-right: 10px;
+    margin-bottom: 10px;
+}
+
+.bot-msg, .user-msg {
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 12px;
+    max-width: 80%;
+    font-size: 15px;
+    animation: chatPop 0.3s ease;
+}
+
+@keyframes chatPop {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.user-msg {
+    background-color: #d4b5ff;
+    color: black;
+    margin-left: auto;
+    border-bottom-right-radius: 2px;
+}
+
+.bot-msg {
+    background-color: #eee;
+    color: #000;
+    border-bottom-left-radius: 2px;
+}
+
+/* ==================== Input Box ==================== */
+.input-box {
+    display: flex;
+    gap: 10px;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: 2px solid #b790ff;
+    outline: none;
+    font-size: 15px;
+}
+
+button {
+    background: #b790ff;
+    border: none;
+    padding: 12px 15px;
+    color: white;
+    font-weight: bold;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #9f75ff;
+}
+
+/* ==================== Microphone Button ==================== */
+.mic-btn {
+    background: #8e44ff;
+    border-radius: 50%;
+    padding: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+.mic-btn img {
+    width: 28px;
+    transition: transform 0.3s;
+}
+
+/* ==================== Waveform Animation ==================== */
+.waveform {
+    position: absolute;
+    bottom: -5px;
+    width: 40px;
+    height: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+}
+
+.waveform div {
+    width: 4px;
+    background: #0a0505;
+    animation: wave 1s infinite;
+    border-radius: 2px;
+}
+
+.waveform div:nth-child(1) { animation-delay: 0s; }
+.waveform div:nth-child(2) { animation-delay: 0.2s; }
+.waveform div:nth-child(3) { animation-delay: 0.4s; }
+.waveform div:nth-child(4) { animation-delay: 0.6s; }
+.waveform div:nth-child(5) { animation-delay: 0.8s; }
+
+@keyframes wave {
+    0%, 100% { height: 4px; }
+    50% { height: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="chat-container">
+
+    <!-- AI Robot Image -->
+    <div class="header">
+        <img src="https://cdn-icons-png.flaticon.com/512/4712/4712100.png" alt="AI Robot">
+        <h2>AI STT</h2>
+    </div>
+
+    <!-- Chat messages -->
+    <div class="messages" id="chatbox"></div>
+
+    <!-- Input area -->
+    <div class="input-box">
+        <input type="text" id="userInput" placeholder="Type your message...">
+        <button onclick="sendMessage()">Send</button>
+
+        <!-- Microphone -->
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()">
+            <img id="micIcon" src="https://cdn-icons-png.flaticon.com/512/64/64572.png" alt="Mic">
+            <div class="waveform" id="waveform" style="display:none;">
+                <div></div><div></div><div></div><div></div><div></div>
+            </div>
+        </button>
+    </div>
+</div>
+
+<script>
+/* ==================== Chat Function ==================== */
+function sendMessage() {
+    let text = document.getElementById("userInput").value;
+    if (text.trim() === "") return;
+
+    showMessage(text, "user");
+
+    fetch("/get", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ msg: text })
+    })
+    .then(res => res.json())
+    .then(data => showMessage(data.reply, "bot"));
+
+    document.getElementById("userInput").value = "";
+}
+
+function showMessage(msg, sender) {
+    let box = document.getElementById("chatbox");
+    let div = document.createElement("div");
+    div.className = sender === "user" ? "user-msg" : "bot-msg";
+    div.innerText = msg;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+}
+
+/* ==================== Microphone On/Off & Waveform ==================== */
+let recognition;
+let micActive = false;
+
+function toggleMic() {
+    const micBtn = document.getElementById("micBtn");
+    const micIcon = document.getElementById("micIcon");
+    const waveform = document.getElementById("waveform");
+
+    if (!micActive) {
+        // Start Mic
+        micIcon.src = "https://cdn-icons-png.flaticon.com/512/64/64572.png"; // can replace with "active" icon
+        waveform.style.display = "flex";
+        micActive = true;
+
+        recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.lang = "en-US";
+
+        recognition.onresult = function(event) {
+            let text = event.results[0][0].transcript;
+            document.getElementById("userInput").value = text;
+            sendMessage();
+        };
+
+        recognition.onend = () => {
+            micActive = false;
+            waveform.style.display = "none";
+        };
+
+        recognition.start();
+
+    } else {
+        // Stop Mic
+        recognition.stop();
+        waveform.style.display = "none";
+        micActive = false;
+    }
+}
+</script>
+
+</body>
+</html>
